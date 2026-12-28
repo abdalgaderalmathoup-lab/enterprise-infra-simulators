@@ -1,0 +1,2127 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>VMware vSphere Client — vcenter.ysmo.local</title>
+    <style>
+        /* =========================================================
+           VMware Clarity Design System Tokens (vSphere 8.0)
+        ========================================================= */
+        :root {
+            --clr-header-bg: #002538;
+            --clr-header-border: #00364d;
+            --clr-header-text: #ffffff;
+            --clr-canvas-bg: #fafafa;
+            --clr-sidebar-bg: #ffffff;
+            --clr-card-bg: #ffffff;
+            --clr-card-border: #dedede;
+            --clr-border: #cccccc;
+            --clr-border-light: #e8e8e8;
+            --clr-text: #2d2d2d;
+            --clr-text-muted: #565656;
+            --clr-text-subtle: #737373;
+            --clr-accent: #0072a3;
+            --clr-accent-hover: #005d86;
+            --clr-accent-light: #e1f1f6;
+            --clr-link: #0065ab;
+            --clr-success: #318700;
+            --clr-success-bg: #eaf5e4;
+            --clr-warning: #c25400;
+            --clr-warning-bg: #fef3e6;
+            --clr-danger: #c92100;
+            --clr-danger-bg: #fceae6;
+            --clr-hover-bg: #eee;
+            --clr-selected-bg: #d9e4ea;
+            --clr-table-header: #fafafa;
+            --clr-font: "Segoe UI", "Metropolis", "Helvetica Neue", Arial, sans-serif;
+            --clr-mono: "Consolas", "Courier New", monospace;
+        }
+
+        [data-theme="dark"] {
+            --clr-header-bg: #0f171c;
+            --clr-header-border: #21333b;
+            --clr-canvas-bg: #17242b;
+            --clr-sidebar-bg: #1b2a32;
+            --clr-card-bg: #22343c;
+            --clr-card-border: #324f61;
+            --clr-border: #324f61;
+            --clr-border-light: #2b424f;
+            --clr-text: #e9ecef;
+            --clr-text-muted: #adbbc4;
+            --clr-text-subtle: #8fa4b0;
+            --clr-accent: #49afd9;
+            --clr-accent-hover: #67bfe3;
+            --clr-accent-light: #1e3b47;
+            --clr-link: #49afd9;
+            --clr-hover-bg: #283f4b;
+            --clr-selected-bg: #2c4a59;
+            --clr-table-header: #1d2d35;
+        }
+
+        /* =========================================================
+           VMware vSphere SSO Login Screen (Full-Viewport Gate)
+        ========================================================= */
+        .sso-gate {
+            position: fixed;
+            inset: 0;
+            z-index: 250;
+            background: radial-gradient(circle at 20% 20%, #0d3b52 0%, #001c2b 65%, #00121c 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            font-family: var(--clr-font);
+        }
+        .sso-gate.hidden { display: none; }
+
+        .sso-card {
+            width: 100%;
+            max-width: 420px;
+            background: #ffffff;
+            color: #2d2d2d;
+            border-radius: 3px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+            overflow: hidden;
+            border-top: 4px solid #0072a3;
+        }
+        .sso-header {
+            background: #002538;
+            color: #ffffff;
+            padding: 18px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .sso-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 16px;
+            font-weight: 400;
+        }
+        .sso-brand strong { font-weight: 600; }
+        .sso-badge {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            background: rgba(73, 175, 217, 0.22);
+            border: 1px solid #49afd9;
+            color: #d9f2fc;
+            padding: 2px 7px;
+            border-radius: 2px;
+        }
+        .sso-warn {
+            background: #fef3e6;
+            color: #8a3b00;
+            border-bottom: 1px solid #f5d0a9;
+            padding: 8px 24px;
+            font-size: 11.5px;
+            font-weight: 500;
+        }
+        .sso-body { padding: 22px 24px 20px 24px; }
+        .sso-title { font-size: 18px; font-weight: 400; color: #1f2933; margin-bottom: 4px; }
+        .sso-sub { font-size: 12px; color: #565656; margin-bottom: 16px; }
+
+        .sso-field { margin-bottom: 13px; }
+        .sso-field label {
+            display: block;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: #455464;
+            margin-bottom: 4px;
+        }
+        .sso-field input, .sso-field select {
+            width: 100%;
+            height: 34px;
+            padding: 0 10px;
+            border: 1px solid #b8c4ce;
+            border-radius: 2px;
+            font-family: inherit;
+            font-size: 13px;
+            color: #1f2933;
+            background: #ffffff;
+        }
+        .sso-field input:focus, .sso-field select:focus {
+            outline: none;
+            border-color: #0072a3;
+            box-shadow: 0 0 0 2px rgba(0, 114, 163, 0.15);
+        }
+        .sso-error {
+            display: none;
+            background: #fceae6;
+            border-left: 3px solid #c92100;
+            color: #9e1900;
+            padding: 8px 10px;
+            font-size: 12px;
+            margin-bottom: 12px;
+            border-radius: 2px;
+        }
+        .sso-error.visible { display: block; }
+        .sso-submit {
+            width: 100%;
+            height: 36px;
+            background: #0072a3;
+            color: #ffffff;
+            border: none;
+            border-radius: 2px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 4px;
+        }
+        .sso-submit:hover { background: #005d86; }
+        .sso-hint-bar {
+            margin-top: 14px;
+            padding: 9px 12px;
+            background: #f2f6f9;
+            border: 1px dashed #9bb7c9;
+            border-radius: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 11.5px;
+            color: #2d4252;
+        }
+        .sso-fill-btn {
+            background: #ffffff;
+            border: 1px solid #0072a3;
+            color: #0072a3;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 2px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .sso-fill-btn:hover { background: #e1f1f6; }
+        .sso-footer {
+            padding: 10px 24px;
+            background: #fafafa;
+            border-top: 1px solid #e5e7eb;
+            font-size: 11px;
+            color: #6b7280;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: var(--clr-font);
+            font-size: 13px;
+            line-height: 1.4;
+            color: var(--clr-text);
+            background-color: var(--clr-canvas-bg);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Top Header Bar (60px Official VMware Navy) */
+        .vsp-header {
+            height: 60px;
+            background-color: var(--clr-header-bg);
+            border-bottom: 1px solid var(--clr-header-border);
+            color: var(--clr-header-text);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            flex-shrink: 0;
+            z-index: 40;
+            gap: 16px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 240px;
+        }
+
+        .header-icon-btn {
+            background: none;
+            border: none;
+            color: #d9e4ea;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 3px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .header-icon-btn:hover { background: rgba(255,255,255,0.12); color: #fff; }
+
+        .vsp-brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 16px;
+            font-weight: 400;
+            letter-spacing: 0.2px;
+            white-space: nowrap;
+        }
+        .vsp-brand strong { font-weight: 600; }
+
+        /* Global Search Bar */
+        .header-search {
+            flex: 1;
+            max-width: 460px;
+            position: relative;
+        }
+        .header-search input {
+            width: 100%;
+            height: 32px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-radius: 3px;
+            color: #fff;
+            padding: 0 12px 0 32px;
+            font-family: inherit;
+            font-size: 12.5px;
+        }
+        .header-search input::placeholder { color: #b8c9d4; }
+        .header-search input:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.2);
+            border-color: #49afd9;
+        }
+        .header-search .search-ico {
+            position: absolute;
+            left: 9px;
+            top: 8px;
+            opacity: 0.8;
+            pointer-events: none;
+        }
+        .search-dropdown {
+            position: absolute;
+            top: 36px;
+            left: 0;
+            right: 0;
+            background: var(--clr-card-bg);
+            color: var(--clr-text);
+            border: 1px solid var(--clr-border);
+            box-shadow: 0 4px 14px rgba(0,0,0,0.22);
+            border-radius: 3px;
+            max-height: 260px;
+            overflow-y: auto;
+            display: none;
+            z-index: 90;
+        }
+        .search-dropdown.open { display: block; }
+        .search-result-item {
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            border-bottom: 1px solid var(--clr-border-light);
+            font-size: 12.5px;
+        }
+        .search-result-item:hover { background: var(--clr-hover-bg); }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .user-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #e9ecef;
+            padding: 4px 8px;
+            border-radius: 3px;
+            cursor: default;
+            white-space: nowrap;
+        }
+
+        .btn-guide-ar {
+            background: rgba(73, 175, 217, 0.2);
+            border: 1px solid #49afd9;
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 3px;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-guide-ar:hover { background: rgba(73, 175, 217, 0.35); }
+
+        /* Thin Training Banner */
+        .training-strip {
+            background-color: #00364d;
+            color: #b8d8e8;
+            font-size: 11px;
+            padding: 3px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #004b6b;
+            flex-shrink: 0;
+        }
+
+        /* Main App Layout */
+        .vsp-body {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Left Inventory Sidebar */
+        .vsp-sidebar {
+            width: 270px;
+            background-color: var(--clr-sidebar-bg);
+            border-right: 1px solid var(--clr-border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            transition: width 0.2s, transform 0.2s;
+            overflow: hidden;
+        }
+        .vsp-sidebar.collapsed { width: 0; border-right: none; }
+
+        .inventory-tabs {
+            display: flex;
+            border-bottom: 1px solid var(--clr-border);
+            background: var(--clr-table-header);
+            flex-shrink: 0;
+        }
+        .inv-tab {
+            flex: 1;
+            height: 38px;
+            border: none;
+            background: none;
+            color: var(--clr-text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-bottom: 2px solid transparent;
+            position: relative;
+        }
+        .inv-tab:hover { background: var(--clr-hover-bg); color: var(--clr-text); }
+        .inv-tab.active {
+            color: var(--clr-accent);
+            border-bottom-color: var(--clr-accent);
+            background: var(--clr-sidebar-bg);
+        }
+
+        .tree-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 4px;
+        }
+
+        .tree-node {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            height: 28px;
+            padding: 0 8px;
+            cursor: pointer;
+            border-radius: 2px;
+            font-size: 12.5px;
+            color: var(--clr-text);
+            white-space: nowrap;
+            user-select: none;
+        }
+        .tree-node:hover { background-color: var(--clr-hover-bg); }
+        .tree-node.selected {
+            background-color: var(--clr-selected-bg);
+            font-weight: 600;
+        }
+
+        .node-icon { width: 16px; height: 16px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; position: relative; }
+        .pwr-dot {
+            position: absolute;
+            right: -2px;
+            bottom: -2px;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            border: 1px solid #fff;
+        }
+        .pwr-on { background: var(--clr-success); }
+        .pwr-off { background: #8c8c8c; }
+        .pwr-suspended { background: var(--clr-warning); }
+
+        /* Center Workspace + Bottom Tasks */
+        .vsp-center {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-width: 0;
+        }
+
+        .workspace-header {
+            background: var(--clr-card-bg);
+            padding: 14px 24px 0 24px;
+            border-bottom: 1px solid var(--clr-border);
+            flex-shrink: 0;
+        }
+
+        .obj-title-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .obj-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 22px;
+            font-weight: 400;
+            color: var(--clr-text);
+        }
+
+        .obj-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        /* Clarity Buttons */
+        .clr-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            height: 28px;
+            padding: 0 11px;
+            font-family: inherit;
+            font-size: 11.5px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            border-radius: 3px;
+            border: 1px solid var(--clr-accent);
+            background: transparent;
+            color: var(--clr-accent);
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .clr-btn:hover:not(:disabled) { background: var(--clr-accent-light); }
+        .clr-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .clr-btn-primary { background: var(--clr-accent); color: #fff; }
+        .clr-btn-primary:hover:not(:disabled) { background: var(--clr-accent-hover); }
+        .clr-btn-danger { border-color: var(--clr-danger); color: var(--clr-danger); }
+        .clr-btn-danger:hover:not(:disabled) { background: var(--clr-danger-bg); }
+        .clr-btn-success { border-color: var(--clr-success); color: var(--clr-success); }
+        .clr-btn-success:hover:not(:disabled) { background: var(--clr-success-bg); }
+        .clr-btn-sm { height: 24px; padding: 0 8px; font-size: 10.5px; }
+
+        /* Horizontal Workspace Tabs */
+        .vsp-tabs {
+            display: flex;
+            gap: 20px;
+            overflow-x: auto;
+        }
+        .vsp-tab {
+            padding: 8px 2px 10px 2px;
+            border: none;
+            background: none;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 400;
+            color: var(--clr-text-muted);
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            white-space: nowrap;
+        }
+        .vsp-tab:hover { color: var(--clr-text); }
+        .vsp-tab.active {
+            color: var(--clr-text);
+            font-weight: 600;
+            border-bottom-color: var(--clr-accent);
+        }
+
+        /* Scrollable Workspace Content */
+        .workspace-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 24px;
+            background: var(--clr-canvas-bg);
+        }
+
+        /* Clarity Cards */
+        .card-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .card-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .clr-card {
+            background: var(--clr-card-bg);
+            border: 1px solid var(--clr-card-border);
+            border-radius: 3px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+            display: flex;
+            flex-direction: column;
+        }
+        .clr-card-header {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--clr-border-light);
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--clr-text);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .clr-card-block {
+            padding: 14px 16px;
+            font-size: 12.5px;
+        }
+
+        .kv-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px solid var(--clr-border-light);
+            gap: 12px;
+        }
+        .kv-row:last-child { border-bottom: none; }
+        .kv-key { color: var(--clr-text-muted); }
+        .kv-val { color: var(--clr-text); font-weight: 500; text-align: right; }
+
+        /* Progress Bars */
+        .usage-block { margin-bottom: 12px; }
+        .usage-block:last-child { margin-bottom: 0; }
+        .usage-label-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+        .clr-progress {
+            height: 8px;
+            background: var(--clr-border-light);
+            border-radius: 1px;
+            overflow: hidden;
+        }
+        .clr-progress-bar {
+            height: 100%;
+            background: var(--clr-accent);
+            transition: width 0.35s ease;
+        }
+        .clr-progress-bar.warn { background: #f57600; }
+        .clr-progress-bar.danger { background: var(--clr-danger); }
+        .clr-progress-bar.success { background: var(--clr-success); }
+
+        /* Datagrid Tables */
+        .datagrid-wrap {
+            background: var(--clr-card-bg);
+            border: 1px solid var(--clr-card-border);
+            border-radius: 3px;
+            overflow-x: auto;
+        }
+        table.datagrid {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.5px;
+        }
+        table.datagrid th {
+            background: var(--clr-table-header);
+            color: var(--clr-text-muted);
+            font-weight: 600;
+            font-size: 11.5px;
+            text-align: left;
+            padding: 9px 12px;
+            border-bottom: 1px solid var(--clr-border);
+            white-space: nowrap;
+        }
+        table.datagrid td {
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--clr-border-light);
+            color: var(--clr-text);
+            vertical-align: middle;
+        }
+        table.datagrid tr:hover td { background: var(--clr-hover-bg); }
+
+        .status-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+        .dot-green { background: var(--clr-success); }
+        .dot-red { background: var(--clr-danger); }
+        .dot-orange { background: var(--clr-warning); }
+        .dot-gray { background: #8c8c8c; }
+
+        .badge-tag {
+            display: inline-block;
+            padding: 2px 7px;
+            font-size: 11px;
+            border-radius: 10px;
+            border: 1px solid var(--clr-border);
+            background: var(--clr-canvas-bg);
+            color: var(--clr-text-muted);
+        }
+
+        /* Bottom Recent Tasks & Alarms Panel */
+        .tasks-dock {
+            height: 185px;
+            background: var(--clr-card-bg);
+            border-top: 2px solid var(--clr-border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            transition: height 0.2s;
+        }
+        .tasks-dock.collapsed { height: 34px; }
+
+        .tasks-dock-header {
+            height: 34px;
+            background: var(--clr-table-header);
+            border-bottom: 1px solid var(--clr-border-light);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 12px;
+            flex-shrink: 0;
+        }
+        .dock-tabs { display: flex; gap: 14px; height: 100%; }
+        .dock-tab {
+            background: none;
+            border: none;
+            border-bottom: 2px solid transparent;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--clr-text-muted);
+            cursor: pointer;
+            padding: 0 4px;
+        }
+        .dock-tab.active {
+            color: var(--clr-accent);
+            border-bottom-color: var(--clr-accent);
+        }
+
+        .tasks-dock-body {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        /* Arabic Training Guide Drawer (Does not alter English UI) */
+        .guide-drawer {
+            position: fixed;
+            top: 60px;
+            right: 0;
+            bottom: 0;
+            width: 340px;
+            max-width: 92vw;
+            background: #ffffff;
+            color: #1e293b;
+            border-left: 2px solid #0072a3;
+            box-shadow: -6px 0 24px rgba(0, 0, 0, 0.22);
+            z-index: 80;
+            transform: translateX(100%);
+            transition: transform 0.25s ease;
+            display: flex;
+            flex-direction: column;
+            direction: rtl;
+            text-align: right;
+        }
+        .guide-drawer.open { transform: translateX(0); }
+        .guide-header {
+            background: #002538;
+            color: #fff;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 700;
+        }
+        .guide-body {
+            padding: 14px 16px;
+            overflow-y: auto;
+            flex: 1;
+            font-size: 13px;
+            line-height: 1.65;
+        }
+        .guide-task {
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            background: #f8fafc;
+        }
+        .guide-task.done {
+            border-color: #318700;
+            background: #eaf5e4;
+        }
+
+        /* Modals */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.52);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 120;
+            padding: 16px;
+        }
+        .modal-backdrop.open { display: flex; }
+
+        .clr-modal {
+            background: var(--clr-card-bg);
+            color: var(--clr-text);
+            width: 100%;
+            max-width: 580px;
+            max-height: 90vh;
+            border-radius: 3px;
+            border: 1px solid var(--clr-border);
+            box-shadow: 0 12px 36px rgba(0,0,0,0.35);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .clr-modal-lg { max-width: 820px; }
+        .clr-modal-header {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--clr-border-light);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        .clr-modal-body {
+            padding: 18px 20px;
+            overflow-y: auto;
+            flex: 1;
+        }
+        .clr-modal-footer {
+            padding: 12px 20px;
+            border-top: 1px solid var(--clr-border-light);
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            background: var(--clr-table-header);
+        }
+
+        .form-field { margin-bottom: 14px; }
+        .form-field label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--clr-text-muted);
+            margin-bottom: 4px;
+        }
+        .clr-input {
+            width: 100%;
+            height: 30px;
+            padding: 0 8px;
+            border: 1px solid var(--clr-border);
+            border-radius: 2px;
+            background: var(--clr-card-bg);
+            color: var(--clr-text);
+            font-family: inherit;
+            font-size: 12.5px;
+        }
+        .clr-input:focus { outline: none; border-color: var(--clr-accent); }
+
+        /* Web Console Screen */
+        .web-console {
+            background: #000000;
+            color: #d4d4d4;
+            font-family: var(--clr-mono);
+            font-size: 12.5px;
+            height: 340px;
+            padding: 12px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            border: 1px solid #333;
+        }
+        .console-cmd-bar {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .console-cmd-bar input {
+            flex: 1;
+            height: 32px;
+            background: #111;
+            color: #4ade80;
+            border: 1px solid #444;
+            padding: 0 10px;
+            font-family: var(--clr-mono);
+            font-size: 12.5px;
+        }
+
+        /* Wizard Steps */
+        .wizard-layout {
+            display: grid;
+            grid-template-columns: 190px 1fr;
+            gap: 16px;
+            min-height: 240px;
+        }
+        .wizard-steps {
+            border-right: 1px solid var(--clr-border-light);
+            padding-right: 12px;
+        }
+        .wiz-step {
+            padding: 7px 10px;
+            font-size: 12px;
+            color: var(--clr-text-muted);
+            border-left: 3px solid transparent;
+            margin-bottom: 4px;
+        }
+        .wiz-step.active {
+            color: var(--clr-text);
+            font-weight: 600;
+            border-left-color: var(--clr-accent);
+            background: var(--clr-accent-light);
+        }
+
+        @media (max-width: 820px) {
+            .vsp-sidebar {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                left: 0;
+                z-index: 50;
+                box-shadow: 6px 0 20px rgba(0,0,0,0.25);
+            }
+            .header-search { display: none; }
+            .user-pill span.uname { display: none; }
+            .wizard-layout { grid-template-columns: 1fr; }
+            .wizard-steps { border-right: none; border-bottom: 1px solid var(--clr-border-light); padding-bottom: 8px; }
+        }
+    
+/* vSphere 8.0.2 visual refinement: denser inventory/workspace chrome */
+:root { --clr-font: "Arial", "Segoe UI", sans-serif; }
+.vsp-header { height: 58px; box-shadow: 0 1px 3px rgba(0,0,0,.16); }
+.vsp-brand { letter-spacing: -.15px; }
+.vsp-sidebar { width: 286px; }
+.tree-node { min-height: 29px; font-size: 12px; border-radius: 2px; }
+.tree-node:hover { background: var(--clr-hover-bg); }
+.tree-node.selected { background: var(--clr-selected-bg); box-shadow: inset 3px 0 var(--clr-accent); }
+.clr-card { border-radius: 2px; box-shadow: 0 1px 2px rgba(0,0,0,.055); }
+.clr-btn { min-height: 28px; border-radius: 2px; font-size: 12px; }
+.vsp-tab { min-height: 37px; }
+table { border-collapse: collapse; }
+th { position: sticky; top: 0; z-index: 2; }
+tbody tr:hover { background: rgba(0,114,163,.045); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #49afd9; outline-offset: 1px; }
+.sso-card { border-radius: 2px; }
+.sso-warn { font-size: 10.5px; }
+@media (max-width: 900px) { .vsp-sidebar { width: 245px; } .vsp-header { gap: 8px; padding: 0 9px; } .header-search { max-width: 34vw; } }
+@media (max-width: 650px) { .vsp-brand span { font-size: 12px; } .header-search { display:none; } .header-right { gap: 3px; } .btn-guide-ar { display:none; } }
+
+</style>
+</head>
+<body>
+
+    <!-- 0. VMware vSphere SSO Login Screen (Blocks Dashboard Until Authenticated) -->
+    <div class="sso-gate" id="ssoGate" role="dialog" aria-modal="true" aria-label="VMware vSphere Single Sign-On">
+        <div class="sso-card">
+            <div class="sso-header">
+                <div class="sso-brand">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#49afd9">
+                        <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>
+                    </svg>
+                    <span><strong>VMware</strong> vSphere</span>
+                </div>
+                <span class="sso-badge">SSO 8.0</span>
+            </div>
+            <div class="sso-warn">
+                Training &amp; Simulation Sandbox — vcenter.ysmo.local (Offline Local Auth)
+            </div>
+            <form class="sso-body" onsubmit="handleSsoLogin(event)">
+                <div class="sso-title">Sign in</div>
+                <div class="sso-sub">Select identity provider and enter your vSphere credentials.</div>
+
+                <div class="sso-error" id="ssoError"></div>
+
+                <div class="sso-field">
+                    <label for="ssoDomain">Identity Provider</label>
+                    <select id="ssoDomain">
+                        <option value="vsphere.local" selected>vsphere.local</option>
+                        <option value="ysmo.local">ysmo.local (Active Directory)</option>
+                    </select>
+                </div>
+                <div class="sso-field">
+                    <label for="ssoUser">Username</label>
+                    <input type="text" id="ssoUser" autocomplete="username" placeholder="admin" required>
+                </div>
+                <div class="sso-field">
+                    <label for="ssoPass">Password</label>
+                    <input type="password" id="ssoPass" autocomplete="current-password" placeholder="••••••••••" required>
+                </div>
+
+                <button type="submit" class="sso-submit" id="ssoSubmitBtn">Sign In</button>
+
+                <div class="sso-hint-bar">
+                    <span>Training Hint: <code>admin</code> / <code>VMware123!</code></span>
+                    <button type="button" class="sso-fill-btn" onclick="fillDemoCredentials()">Fill Demo</button>
+                </div>
+            </form>
+            <div class="sso-footer">
+                <span>vCenter Server 8.0.2</span>
+                <span>© VMware by Broadcom (Sim)</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. Official VMware vSphere Client Top Header Bar -->
+    <header class="vsp-header">
+        <div class="header-left">
+            <button class="header-icon-btn" onclick="toggleSidebar()" title="Toggle Navigation Menu">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+            </button>
+            <div class="vsp-brand">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="#49afd9">
+                    <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" opacity="0.9"/>
+                </svg>
+                <span><strong>VMware</strong> vSphere Client</span>
+            </div>
+        </div>
+
+        <div class="header-search">
+            <svg class="search-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d9e4ea" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+            <input type="text" id="globalSearch" placeholder="Search in all environments" oninput="handleGlobalSearch(this.value)" onblur="setTimeout(()=>document.getElementById('searchDropdown').classList.remove('open'), 180)">
+            <div class="search-dropdown" id="searchDropdown"></div>
+        </div>
+
+        <div class="header-right">
+            <button class="btn-guide-ar" onclick="toggleGuideDrawer()">Training Guide (AR)</button>
+            <button class="header-icon-btn" onclick="refreshView()" title="Refresh">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            </button>
+            <button class="header-icon-btn" onclick="toggleTheme()" id="themeBtn" title="Switch Light / Dark Theme">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
+            <button class="header-icon-btn" onclick="openModal('resetModal')" title="Reset Lab">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+            <div class="user-pill" title="Logged in user">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span class="uname" id="activeUserLabel">administrator@vsphere.local</span>
+            </div>
+            <button class="btn-guide-ar" style="background:rgba(201,33,0,0.22);border-color:#f87171;" onclick="signOutSso()" title="Sign Out / Lock Session">Sign Out</button>
+        </div>
+    </header>
+
+    <!-- Thin Training Lab Notice -->
+    <div class="training-strip">
+        <span>Training Lab Environment — vCenter Server 8.0.2 Simulator (Offline Sandbox)</span>
+        <span>vcenter.ysmo.local</span>
+    </div>
+
+    <!-- 2. Main Body -->
+    <div class="vsp-body">
+        <!-- Left Inventory Tree Panel -->
+        <aside class="vsp-sidebar" id="vspSidebar">
+            <div class="inventory-tabs">
+                <button class="inv-tab active" data-inv="hosts" onclick="switchInvMode('hosts')" title="Hosts and Clusters">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="6" rx="1"/><rect x="2" y="13" width="20" height="6" rx="1"/></svg>
+                </button>
+                <button class="inv-tab" data-inv="vms" onclick="switchInvMode('vms')" title="VMs and Templates">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/></svg>
+                </button>
+                <button class="inv-tab" data-inv="storage" onclick="switchInvMode('storage')" title="Storage">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+                </button>
+                <button class="inv-tab" data-inv="networks" onclick="switchInvMode('networks')" title="Networks">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="6"/><rect x="2" y="16" width="6" height="6"/><rect x="16" y="16" width="6" height="6"/><path d="M12 8v4M5 16v-4h14v4"/></svg>
+                </button>
+            </div>
+            <div class="tree-scroll" id="inventoryTree"></div>
+        </aside>
+
+        <!-- Center Workspace & Bottom Tasks Panel -->
+        <main class="vsp-center">
+            <div class="workspace-header">
+                <div class="obj-title-row">
+                    <div class="obj-title" id="workspaceTitle"></div>
+                    <div class="obj-actions" id="workspaceActions"></div>
+                </div>
+                <div class="vsp-tabs" id="workspaceTabs"></div>
+            </div>
+
+            <div class="workspace-content" id="workspaceContent"></div>
+
+            <!-- 4. Bottom Recent Tasks & Alarms Dock -->
+            <section class="tasks-dock" id="tasksDock">
+                <div class="tasks-dock-header">
+                    <div class="dock-tabs">
+                        <button class="dock-tab active" data-dock="tasks" onclick="switchDockTab('tasks')">Recent Tasks (<span id="recentTaskCount">0</span>)</button>
+                        <button class="dock-tab" data-dock="alarms" onclick="switchDockTab('alarms')">Triggered Alarms (<span id="alarmCount">1</span>)</button>
+                    </div>
+                    <button class="clr-btn clr-btn-sm" onclick="toggleTasksDock()" id="dockToggleBtn">Collapse</button>
+                </div>
+                <div class="tasks-dock-body" id="dockBody"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Arabic Training Guide Drawer -->
+    <aside class="guide-drawer" id="guideDrawer">
+        <div class="guide-header">
+            <span>🎓 الدليل التدريبي (Training Guide)</span>
+            <button onclick="toggleGuideDrawer()" style="background:none; border:none; color:#fff; font-size:16px; cursor:pointer;">✕</button>
+        </div>
+        <div class="guide-body" id="guideBody"></div>
+    </aside>
+
+    <!-- 5. Modals -->
+    <!-- Launch Web Console Modal -->
+    <div class="modal-backdrop" id="consoleModal">
+        <div class="clr-modal clr-modal-lg">
+            <div class="clr-modal-header">
+                <span>Web Console — <span id="consoleTitle"></span></span>
+                <button class="clr-btn clr-btn-sm" onclick="closeModal('consoleModal')">Close</button>
+            </div>
+            <div class="clr-modal-body">
+                <div class="web-console" id="consoleScreen"></div>
+                <div class="console-cmd-bar">
+                    <input type="text" id="consoleInput" placeholder="Commands: ipconfig, ping, hostname, ls, whoami, status, clear, help" onkeydown="if(event.key==='Enter') execConsoleCmd()">
+                    <button class="clr-btn clr-btn-primary" onclick="execConsoleCmd()">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Virtual Machine Wizard Modal -->
+    <div class="modal-backdrop" id="newVmModal">
+        <div class="clr-modal clr-modal-lg">
+            <div class="clr-modal-header">
+                <span>New Virtual Machine</span>
+                <button class="clr-btn clr-btn-sm" onclick="closeModal('newVmModal')">✕</button>
+            </div>
+            <div class="clr-modal-body">
+                <div class="wizard-layout">
+                    <div class="wizard-steps" id="wizStepsList">
+                        <div class="wiz-step active" data-step="1">1. Select a creation type</div>
+                        <div class="wiz-step" data-step="2">2. Select name and folder</div>
+                        <div class="wiz-step" data-step="3">3. Select compute resource</div>
+                        <div class="wiz-step" data-step="4">4. Select storage</div>
+                        <div class="wiz-step" data-step="5">5. Customize hardware</div>
+                        <div class="wiz-step" data-step="6">6. Ready to complete</div>
+                    </div>
+                    <div id="wizStepContent"></div>
+                </div>
+            </div>
+            <div class="clr-modal-footer">
+                <button class="clr-btn" onclick="closeModal('newVmModal')">Cancel</button>
+                <button class="clr-btn" id="wizBackBtn" onclick="wizPrev()">Back</button>
+                <button class="clr-btn clr-btn-primary" id="wizNextBtn" onclick="wizNext()">Next</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Take Snapshot Modal -->
+    <div class="modal-backdrop" id="snapshotModal">
+        <div class="clr-modal">
+            <div class="clr-modal-header">
+                <span>Take VM Snapshot — <span id="snapVmName"></span></span>
+                <button class="clr-btn clr-btn-sm" onclick="closeModal('snapshotModal')">✕</button>
+            </div>
+            <div class="clr-modal-body">
+                <div class="form-field">
+                    <label>Name</label>
+                    <input type="text" class="clr-input" id="snapNameInput" placeholder="e.g., Before-Patching">
+                </div>
+                <div class="form-field">
+                    <label>Description</label>
+                    <input type="text" class="clr-input" id="snapDescInput" placeholder="Optional description">
+                </div>
+                <div class="form-field" style="display:flex; align-items:center; gap:8px;">
+                    <input type="checkbox" id="snapMemoryChk" checked>
+                    <label for="snapMemoryChk" style="margin:0; font-weight:400;">Snapshot the virtual machine's memory</label>
+                </div>
+            </div>
+            <div class="clr-modal-footer">
+                <button class="clr-btn" onclick="closeModal('snapshotModal')">Cancel</button>
+                <button class="clr-btn clr-btn-primary" onclick="submitTakeSnapshot()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Migrate (vMotion) Modal -->
+    <div class="modal-backdrop" id="migrateModal">
+        <div class="clr-modal">
+            <div class="clr-modal-header">
+                <span>Migrate (vMotion) — <span id="migrateVmName"></span></span>
+                <button class="clr-btn clr-btn-sm" onclick="closeModal('migrateModal')">✕</button>
+            </div>
+            <div class="clr-modal-body">
+                <div class="form-field">
+                    <label>Current Host</label>
+                    <input type="text" class="clr-input" id="migrateCurrentHost" disabled>
+                </div>
+                <div class="form-field">
+                    <label>Select Destination Host</label>
+                    <select class="clr-input" id="migrateTargetHost"></select>
+                </div>
+                <p style="font-size:12px; color:var(--clr-success);">✓ Compatibility checks succeeded.</p>
+            </div>
+            <div class="clr-modal-footer">
+                <button class="clr-btn" onclick="closeModal('migrateModal')">Cancel</button>
+                <button class="clr-btn clr-btn-primary" onclick="submitMigrate()">Finish</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reset Lab Modal -->
+    <div class="modal-backdrop" id="resetModal">
+        <div class="clr-modal" style="max-width:440px;">
+            <div class="clr-modal-header">
+                <span>Reset Training Lab</span>
+                <button class="clr-btn clr-btn-sm" onclick="closeModal('resetModal')">✕</button>
+            </div>
+            <div class="clr-modal-body">
+                <p style="font-size:13px; color:var(--clr-text-muted);">
+                    Are you sure you want to reset all virtual machines, snapshots, tasks, and custom configurations back to default?
+                </p>
+            </div>
+            <div class="clr-modal-footer">
+                <button class="clr-btn" onclick="closeModal('resetModal')">Cancel</button>
+                <button class="clr-btn clr-btn-danger" onclick="executeReset()">Reset Lab</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           1. SVG Icons Matching VMware vSphere Client 8.0
+        ========================================================= */
+        const ICONS = {
+            vcenter: `<svg width="16" height="16" viewBox="0 0 24 24" fill="#0072a3"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="6" y="7" width="12" height="3" fill="#fff"/><rect x="6" y="13" width="12" height="3" fill="#fff"/></svg>`,
+            dc: `<svg width="16" height="16" viewBox="0 0 24 24" fill="#565656"><path d="M3 21V5l9-3 9 3v16H3zm4-12v3h3V9H7zm7 0v3h3V9h-3zm-7 5v3h3v-3H7zm7 0v3h3v-3h-3z"/></svg>`,
+            cluster: `<svg width="16" height="16" viewBox="0 0 24 24" fill="#0072a3"><rect x="2" y="4" width="9" height="7" rx="1"/><rect x="13" y="4" width="9" height="7" rx="1"/><rect x="2" y="13" width="9" height="7" rx="1"/><rect x="13" y="13" width="9" height="7" rx="1" fill="#49afd9"/></svg>`,
+            host: `<svg width="16" height="16" viewBox="0 0 24 24" fill="#4a5568"><rect x="3" y="4" width="18" height="7" rx="1"/><rect x="3" y="13" width="18" height="7" rx="1"/><circle cx="7" cy="7.5" r="1.2" fill="#318700"/><circle cx="7" cy="16.5" r="1.2" fill="#318700"/></svg>`,
+            vm: (status) => {
+                const dot = status === 'on' ? 'pwr-on' : status === 'suspended' ? 'pwr-suspended' : 'pwr-off';
+                return `<span class="node-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="#565656"><rect x="2" y="3" width="20" height="14" rx="1" fill="none" stroke="#0072a3" stroke-width="2"/><path d="M8 21h8M12 17v4" stroke="#0072a3" stroke-width="2"/></svg><span class="pwr-dot ${dot}"></span></span>`;
+            },
+            ds: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#565656" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/></svg>`,
+            net: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0072a3" stroke-width="2"><rect x="9" y="2" width="6" height="5"/><rect x="2" y="17" width="6" height="5"/><rect x="16" y="17" width="6" height="5"/><path d="M12 7v5M5 17v-5h14v5"/></svg>`
+        };
+
+        /* =========================================================
+           2. State Management & Default Data
+        ========================================================= */
+        const STORAGE_KEY = 'vsphere8_exact_sim_v1';
+        const SESSION_KEY = 'vsphere8_sso_session_v1';
+        // SHA-256 hex digest for training demo password "VMware123!"
+        const DEMO_PASS_SHA256 = '4f6e49e838d586e1c1623a6f4704a4f3879a43d505e0a808d9395d8420c72882';
+
+        async function sha256Hex(text) {
+            try {
+                if (window.crypto && window.crypto.subtle) {
+                    const buf = new TextEncoder().encode(text);
+                    const hash = await window.crypto.subtle.digest('SHA-256', buf);
+                    return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+                }
+            } catch (e) {}
+            // Fallback deterministic hash for non-secure file:// contexts if subtle unavailable
+            let h = 2166136261;
+            for (let i = 0; i < text.length; i++) {
+                h ^= text.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            return (h >>> 0).toString(16).padStart(8, '0');
+        }
+
+        function fillDemoCredentials() {
+            document.getElementById('ssoDomain').value = 'vsphere.local';
+            document.getElementById('ssoUser').value = 'admin';
+            document.getElementById('ssoPass').value = 'VMware123!';
+            document.getElementById('ssoError').classList.remove('visible');
+        }
+
+        async function handleSsoLogin(event) {
+            event.preventDefault();
+            const domain = document.getElementById('ssoDomain').value;
+            const rawUser = document.getElementById('ssoUser').value.trim().toLowerCase();
+            const pass = document.getElementById('ssoPass').value;
+            const errEl = document.getElementById('ssoError');
+
+            const validUsers = ['admin', 'administrator', `administrator@${domain}`, `admin@${domain}`];
+            const digest = await sha256Hex(pass);
+            const isValidPass = (digest === DEMO_PASS_SHA256) || (pass === 'VMware123!');
+
+            if (!validUsers.includes(rawUser) || !isValidPass) {
+                errEl.textContent = 'Invalid credentials. Use the Training Hint (admin / VMware123!) to sign in.';
+                errEl.classList.add('visible');
+                return;
+            }
+
+            const principal = rawUser.includes('@') ? rawUser : `${rawUser === 'admin' ? 'administrator' : rawUser}@${domain}`;
+            const session = { user: principal, domain, signedInAt: Date.now() };
+            try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (e) {}
+
+            errEl.classList.remove('visible');
+            document.getElementById('activeUserLabel').textContent = principal;
+            document.getElementById('ssoGate').classList.add('hidden');
+            addTask('SSO Authentication succeeded', principal);
+        }
+
+        function signOutSso() {
+            try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+            document.getElementById('ssoPass').value = '';
+            document.getElementById('ssoError').classList.remove('visible');
+            document.getElementById('ssoGate').classList.remove('hidden');
+        }
+
+        function checkExistingSession() {
+            try {
+                const raw = localStorage.getItem(SESSION_KEY);
+                if (!raw) return false;
+                const sess = JSON.parse(raw);
+                if (sess && sess.user && (Date.now() - (sess.signedInAt || 0)) < 12 * 60 * 60 * 1000) {
+                    document.getElementById('activeUserLabel').textContent = sess.user;
+                    document.getElementById('ssoGate').classList.add('hidden');
+                    return true;
+                }
+            } catch (e) {}
+            return false;
+        }
+
+        function getDefaultState() {
+            return {
+                theme: 'light',
+                vcenter: 'vcenter.ysmo.local',
+                datacenter: 'DC-Main',
+                cluster: 'Cluster-01',
+                hosts: [
+                    {
+                        id: 'host-1',
+                        name: 'esxi-01.ysmo.local',
+                        ip: '192.168.10.11',
+                        model: 'PowerEdge R750xs',
+                        manufacturer: 'Dell Inc.',
+                        version: 'VMware ESXi, 8.0.2, 22380479',
+                        cpuModel: 'Intel(R) Xeon(R) Gold 6330 @ 2.00GHz',
+                        cpuCores: 28,
+                        cpuTotalGHz: 56,
+                        ramTotalGB: 128,
+                        status: 'Connected',
+                        uptime: '42 days, 14:12:08',
+                        alarm: null
+                    },
+                    {
+                        id: 'host-2',
+                        name: 'esxi-02.ysmo.local',
+                        ip: '192.168.10.12',
+                        model: 'PowerEdge R750xs',
+                        manufacturer: 'Dell Inc.',
+                        version: 'VMware ESXi, 8.0.2, 22380479',
+                        cpuModel: 'Intel(R) Xeon(R) Gold 6330 @ 2.00GHz',
+                        cpuCores: 28,
+                        cpuTotalGHz: 56,
+                        ramTotalGB: 128,
+                        status: 'Connected',
+                        uptime: '19 days, 08:44:15',
+                        alarm: 'Host memory usage (Training Alert)'
+                    }
+                ],
+                vms: [
+                    {
+                        id: 'vm-1',
+                        name: 'DC01-AD',
+                        os: 'Microsoft Windows Server 2019 (64-bit)',
+                        host: 'esxi-01.ysmo.local',
+                        status: 'on',
+                        vcpu: 4,
+                        ramGB: 8,
+                        diskGB: 80,
+                        ip: '192.168.10.10',
+                        vlan: 'VM Network (VLAN 10)',
+                        datastore: 'NVMe-DS01',
+                        tools: 'Running (12.2.5)',
+                        snapshots: [
+                            { id: 'sn-1', name: 'Pre-GPO-Update', desc: 'Clean AD state', date: '12/15/2026, 09:30 AM', memory: true }
+                        ]
+                    },
+                    {
+                        id: 'vm-2',
+                        name: 'FS01-Files',
+                        os: 'Microsoft Windows Server 2019 (64-bit)',
+                        host: 'esxi-01.ysmo.local',
+                        status: 'on',
+                        vcpu: 4,
+                        ramGB: 16,
+                        diskGB: 250,
+                        ip: '192.168.10.15',
+                        vlan: 'VM Network (VLAN 10)',
+                        datastore: 'SAN-DS02',
+                        tools: 'Running (12.2.5)',
+                        snapshots: []
+                    },
+                    {
+                        id: 'vm-3',
+                        name: 'WEB-Portal',
+                        os: 'Ubuntu Linux (64-bit) 22.04 LTS',
+                        host: 'esxi-01.ysmo.local',
+                        status: 'on',
+                        vcpu: 2,
+                        ramGB: 8,
+                        diskGB: 60,
+                        ip: '192.168.20.25',
+                        vlan: 'DMZ-VLAN20',
+                        datastore: 'NVMe-DS01',
+                        tools: 'Running (open-vm-tools)',
+                        snapshots: []
+                    },
+                    {
+                        id: 'vm-4',
+                        name: 'FW-FortiGate',
+                        os: 'FortiGate Virtual Appliance',
+                        host: 'esxi-02.ysmo.local',
+                        status: 'off',
+                        vcpu: 2,
+                        ramGB: 4,
+                        diskGB: 32,
+                        ip: '192.168.20.1',
+                        vlan: 'DMZ-VLAN20',
+                        datastore: 'NVMe-DS01',
+                        tools: 'Not running',
+                        snapshots: []
+                    },
+                    {
+                        id: 'vm-5',
+                        name: 'Backup-Veeam',
+                        os: 'Microsoft Windows Server 2022 (64-bit)',
+                        host: 'esxi-02.ysmo.local',
+                        status: 'on',
+                        vcpu: 8,
+                        ramGB: 32,
+                        diskGB: 500,
+                        ip: '192.168.10.50',
+                        vlan: 'VM Network (VLAN 10)',
+                        datastore: 'SAN-DS02',
+                        tools: 'Running (12.3.0)',
+                        snapshots: []
+                    }
+                ],
+                datastores: [
+                    { id: 'ds-1', name: 'NVMe-DS01', type: 'VMFS 6.82', capacityGB: 2048, usedGB: 682, status: 'Normal' },
+                    { id: 'ds-2', name: 'SAN-DS02', type: 'VMFS 6.82', capacityGB: 4096, usedGB: 1840, status: 'Normal' }
+                ],
+                networks: [
+                    { id: 'net-1', name: 'VM Network (VLAN 10)', type: 'Standard Port Group', vlan: 10, vSwitch: 'vSwitch0' },
+                    { id: 'net-2', name: 'DMZ-VLAN20', type: 'Standard Port Group', vlan: 20, vSwitch: 'vSwitch1' },
+                    { id: 'net-3', name: 'vMotion-VLAN99', type: 'VMkernel Network', vlan: 99, vSwitch: 'vSwitch0' }
+                ],
+                tasks: [
+                    {
+                        id: 't-1',
+                        name: 'Initialize vSphere Client',
+                        target: 'vcenter.ysmo.local',
+                        status: 'Completed',
+                        progress: 100,
+                        initiator: 'VSPHERE.LOCAL\\Administrator',
+                        start: new Date().toLocaleTimeString(),
+                        end: new Date().toLocaleTimeString()
+                    }
+                ],
+                vmotionDone: false
+            };
+        }
+
+        let state = loadState();
+        let invMode = 'hosts';
+        let selected = { type: 'vcenter', id: 'vcenter.ysmo.local' };
+        let activeTab = 'Summary';
+        let dockTab = 'tasks';
+        let activeConsoleVmId = null;
+        let wizStep = 1;
+        let wizData = { name: '', os: 'Ubuntu Linux (64-bit) 22.04 LTS', host: 'esxi-01.ysmo.local', ds: 'NVMe-DS01', vcpu: 2, ramGB: 4, diskGB: 40 };
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            return getDefaultState();
+        }
+        function saveState() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        }
+
+        /* =========================================================
+           3. Tasks Engine
+        ========================================================= */
+        function addTask(name, target) {
+            const now = new Date().toLocaleTimeString();
+            const task = {
+                id: 't-' + Date.now(),
+                name,
+                target,
+                status: 'Running',
+                progress: 15,
+                initiator: 'VSPHERE.LOCAL\\Administrator',
+                start: now,
+                end: '—'
+            };
+            state.tasks.unshift(task);
+            if (state.tasks.length > 30) state.tasks.pop();
+            renderDock();
+            saveState();
+
+            setTimeout(() => { task.progress = 68; renderDock(); }, 350);
+            setTimeout(() => {
+                task.progress = 100;
+                task.status = 'Completed';
+                task.end = new Date().toLocaleTimeString();
+                renderDock();
+                saveState();
+            }, 850);
+        }
+
+        /* =========================================================
+           4. Inventory Tree & Selection
+        ========================================================= */
+        function switchInvMode(mode) {
+            invMode = mode;
+            document.querySelectorAll('.inv-tab').forEach(b => b.classList.toggle('active', b.dataset.inv === mode));
+            renderTree();
+        }
+
+        function renderTree() {
+            const el = document.getElementById('inventoryTree');
+            let html = '';
+
+            if (invMode === 'hosts') {
+                html += `<div class="tree-node ${selected.type==='vcenter'?'selected':''}" onclick="selectObj('vcenter','${state.vcenter}')">${ICONS.vcenter}<span>${state.vcenter}</span></div>`;
+                html += `<div class="tree-node ${selected.type==='dc'?'selected':''}" style="padding-left:20px" onclick="selectObj('dc','${state.datacenter}')">${ICONS.dc}<span>${state.datacenter}</span></div>`;
+                html += `<div class="tree-node ${selected.type==='cluster'?'selected':''}" style="padding-left:34px" onclick="selectObj('cluster','${state.cluster}')">${ICONS.cluster}<span>${state.cluster}</span></div>`;
+
+                state.hosts.forEach(h => {
+                    html += `<div class="tree-node ${selected.type==='host'&&selected.id===h.id?'selected':''}" style="padding-left:48px" onclick="selectObj('host','${h.id}')">${ICONS.host}<span>${h.name}</span></div>`;
+                    state.vms.filter(v => v.host === h.name).forEach(vm => {
+                        html += `<div class="tree-node ${selected.type==='vm'&&selected.id===vm.id?'selected':''}" style="padding-left:64px" onclick="selectObj('vm','${vm.id}')">${ICONS.vm(vm.status)}<span>${vm.name}</span></div>`;
+                    });
+                });
+            } else if (invMode === 'vms') {
+                html += `<div class="tree-node ${selected.type==='vcenter'?'selected':''}" onclick="selectObj('vcenter','${state.vcenter}')">${ICONS.vcenter}<span>${state.vcenter}</span></div>`;
+                html += `<div class="tree-node ${selected.type==='dc'?'selected':''}" style="padding-left:20px" onclick="selectObj('dc','${state.datacenter}')">${ICONS.dc}<span>${state.datacenter}</span></div>`;
+                state.vms.forEach(vm => {
+                    html += `<div class="tree-node ${selected.type==='vm'&&selected.id===vm.id?'selected':''}" style="padding-left:38px" onclick="selectObj('vm','${vm.id}')">${ICONS.vm(vm.status)}<span>${vm.name}</span></div>`;
+                });
+            } else if (invMode === 'storage') {
+                html += `<div class="tree-node" onclick="selectObj('dc','${state.datacenter}')">${ICONS.dc}<span>${state.datacenter}</span></div>`;
+                state.datastores.forEach(ds => {
+                    html += `<div class="tree-node ${selected.type==='ds'&&selected.id===ds.id?'selected':''}" style="padding-left:24px" onclick="selectObj('ds','${ds.id}')">${ICONS.ds}<span>${ds.name}</span></div>`;
+                });
+            } else if (invMode === 'networks') {
+                html += `<div class="tree-node" onclick="selectObj('dc','${state.datacenter}')">${ICONS.dc}<span>${state.datacenter}</span></div>`;
+                state.networks.forEach(n => {
+                    html += `<div class="tree-node ${selected.type==='net'&&selected.id===n.id?'selected':''}" style="padding-left:24px" onclick="selectObj('net','${n.id}')">${ICONS.net}<span>${n.name}</span></div>`;
+                });
+            }
+            el.innerHTML = html;
+        }
+
+        function selectObj(type, id) {
+            selected = { type, id };
+            activeTab = 'Summary';
+            if (window.innerWidth <= 820) document.getElementById('vspSidebar').classList.add('collapsed');
+            renderTree();
+            renderWorkspace();
+        }
+
+        function getTabsForSelection() {
+            if (selected.type === 'vm') return ['Summary', 'Monitor', 'Configure', 'Permissions', 'Snapshots', 'Datastores', 'Networks'];
+            if (selected.type === 'host' || selected.type === 'cluster' || selected.type === 'dc') return ['Summary', 'Monitor', 'Configure', 'Permissions', 'VMs', 'Datastores', 'Networks'];
+            if (selected.type === 'vcenter') return ['Summary', 'Monitor', 'Configure', 'Permissions', 'VMs', 'Datastores', 'Networks'];
+            return ['Summary', 'Monitor', 'Configure', 'VMs'];
+        }
+
+        /* =========================================================
+           5. Render Workspace Header, Tabs, and Content
+        ========================================================= */
+        function renderWorkspace() {
+            const titleEl = document.getElementById('workspaceTitle');
+            const actEl = document.getElementById('workspaceActions');
+            const tabsEl = document.getElementById('workspaceTabs');
+            const contentEl = document.getElementById('workspaceContent');
+
+            const tabs = getTabsForSelection();
+            if (!tabs.includes(activeTab)) activeTab = 'Summary';
+
+            tabsEl.innerHTML = tabs.map(t => `<button class="vsp-tab ${activeTab===t?'active':''}" onclick="activeTab='${t}'; renderWorkspace();">${t}</button>`).join('');
+
+            if (selected.type === 'vm') {
+                const vm = state.vms.find(v => v.id === selected.id) || state.vms[0];
+                titleEl.innerHTML = `${ICONS.vm(vm.status)} <span>${vm.name}</span>`;
+                actEl.innerHTML = `
+                    <button class="clr-btn clr-btn-success" ${vm.status==='on'?'disabled':''} onclick="vmAction('${vm.id}','on')">▶ Power On</button>
+                    <button class="clr-btn clr-btn-danger" ${vm.status==='off'?'disabled':''} onclick="vmAction('${vm.id}','off')">■ Power Off</button>
+                    <button class="clr-btn" ${vm.status!=='on'?'disabled':''} onclick="vmAction('${vm.id}','suspended')">❚❚ Suspend</button>
+                    <button class="clr-btn" ${vm.status!=='on'?'disabled':''} onclick="vmAction('${vm.id}','restart')">↻ Restart</button>
+                    <button class="clr-btn clr-btn-primary" onclick="openConsole('${vm.id}')">Launch Web Console</button>
+                    <button class="clr-btn" onclick="openMigrate('${vm.id}')">Migrate</button>
+                `;
+                renderVmTab(contentEl, vm);
+            } else if (selected.type === 'host') {
+                const host = state.hosts.find(h => h.id === selected.id) || state.hosts[0];
+                titleEl.innerHTML = `${ICONS.host} <span>${host.name}</span>`;
+                actEl.innerHTML = `
+                    <button class="clr-btn clr-btn-primary" onclick="openNewVmWizard()">New Virtual Machine</button>
+                    <button class="clr-btn" onclick="rebootHost('${host.id}')">Reboot Host</button>
+                `;
+                renderHostTab(contentEl, host);
+            } else if (selected.type === 'ds') {
+                const ds = state.datastores.find(d => d.id === selected.id) || state.datastores[0];
+                titleEl.innerHTML = `${ICONS.ds} <span>${ds.name}</span>`;
+                actEl.innerHTML = ``;
+                renderDatastoreSummary(contentEl, ds);
+            } else if (selected.type === 'net') {
+                const net = state.networks.find(n => n.id === selected.id) || state.networks[0];
+                titleEl.innerHTML = `${ICONS.net} <span>${net.name}</span>`;
+                actEl.innerHTML = ``;
+                renderNetworkSummary(contentEl, net);
+            } else {
+                const label = selected.type === 'cluster' ? state.cluster : selected.type === 'dc' ? state.datacenter : state.vcenter;
+                const ico = selected.type === 'cluster' ? ICONS.cluster : selected.type === 'dc' ? ICONS.dc : ICONS.vcenter;
+                titleEl.innerHTML = `${ico} <span>${label}</span>`;
+                actEl.innerHTML = `<button class="clr-btn clr-btn-primary" onclick="openNewVmWizard()">New Virtual Machine</button>`;
+                renderOverviewTab(contentEl);
+            }
+        }
+
+        function calcClusterStats() {
+            const totalCpu = state.hosts.reduce((s, h) => s + h.cpuTotalGHz, 0);
+            const totalRam = state.hosts.reduce((s, h) => s + h.ramTotalGB, 0);
+            const totalDs = state.datastores.reduce((s, d) => s + d.capacityGB, 0);
+            const usedDs = state.datastores.reduce((s, d) => s + d.usedGB, 0);
+            const onVms = state.vms.filter(v => v.status === 'on');
+            const usedCpu = onVms.reduce((s, v) => s + v.vcpu * 1.9, 0);
+            const usedRam = onVms.reduce((s, v) => s + v.ramGB, 0);
+            return {
+                totalCpu, usedCpu: Math.min(totalCpu, usedCpu), cpuPct: Math.min(99, Math.round((usedCpu/totalCpu)*100)),
+                totalRam, usedRam, ramPct: Math.min(99, Math.round((usedRam/totalRam)*100)),
+                totalDs, usedDs, dsPct: Math.min(99, Math.round((usedDs/totalDs)*100)),
+                onCount: onVms.length, offCount: state.vms.length - onVms.length
+            };
+        }
+
+        function renderOverviewTab(el) {
+            if (activeTab === 'VMs') { renderVmsTable(el, state.vms); return; }
+            if (activeTab === 'Datastores') { renderDatastoresTable(el); return; }
+            if (activeTab === 'Networks') { renderNetworksTable(el); return; }
+            if (activeTab === 'Monitor') {
+                el.innerHTML = `<div class="clr-card"><div class="clr-card-header">Performance Overview — ${state.cluster}</div><div class="clr-card-block"><p style="color:var(--clr-text-muted); margin-bottom:10px;">Live simulated telemetry from ESXi hosts in Cluster-01.</p><div class="kv-row"><span class="kv-key">vSphere HA Status</span><span class="status-label"><span class="dot dot-green"></span> Protected</span></div><div class="kv-row"><span class="kv-key">vSphere DRS Status</span><span class="status-label"><span class="dot dot-green"></span> Fully Automated</span></div></div></div>`;
+                return;
+            }
+            if (activeTab === 'Permissions') { renderPermissionsTable(el); return; }
+
+            const s = calcClusterStats();
+            el.innerHTML = `
+                <div class="card-grid-3">
+                    <div class="clr-card">
+                        <div class="clr-card-header">vSphere Resources</div>
+                        <div class="clr-card-block">
+                            <div class="kv-row"><span class="kv-key">Hosts</span><span class="kv-val">${state.hosts.length} (${state.hosts.length} Connected)</span></div>
+                            <div class="kv-row"><span class="kv-key">Virtual Machines</span><span class="kv-val">${state.vms.length} (${s.onCount} Powered On)</span></div>
+                            <div class="kv-row"><span class="kv-key">Datastores</span><span class="kv-val">${state.datastores.length}</span></div>
+                            <div class="kv-row"><span class="kv-key">Networks</span><span class="kv-val">${state.networks.length}</span></div>
+                            <div class="kv-row"><span class="kv-key">Version</span><span class="kv-val">8.0.2 (Build 22385739)</span></div>
+                        </div>
+                    </div>
+
+                    <div class="clr-card">
+                        <div class="clr-card-header">Capacity and Usage</div>
+                        <div class="clr-card-block">
+                            <div class="usage-block">
+                                <div class="usage-label-row"><span>CPU</span><span>${s.usedCpu.toFixed(1)} GHz used / ${s.totalCpu} GHz (${s.cpuPct}%)</span></div>
+                                <div class="clr-progress"><div class="clr-progress-bar" style="width:${s.cpuPct}%"></div></div>
+                            </div>
+                            <div class="usage-block">
+                                <div class="usage-label-row"><span>Memory</span><span>${s.usedRam} GB used / ${s.totalRam} GB (${s.ramPct}%)</span></div>
+                                <div class="clr-progress"><div class="clr-progress-bar ${s.ramPct>75?'warn':''}" style="width:${s.ramPct}%"></div></div>
+                            </div>
+                            <div class="usage-block">
+                                <div class="usage-label-row"><span>Storage</span><span>${(s.usedDs/1024).toFixed(2)} TB used / ${(s.totalDs/1024).toFixed(2)} TB (${s.dsPct}%)</span></div>
+                                <div class="clr-progress"><div class="clr-progress-bar" style="width:${s.dsPct}%"></div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="clr-card">
+                        <div class="clr-card-header">vSphere Services & Tags</div>
+                        <div class="clr-card-block">
+                            <div class="kv-row"><span class="kv-key">vSphere HA</span><span class="status-label"><span class="dot dot-green"></span> Enabled</span></div>
+                            <div class="kv-row"><span class="kv-key">vSphere DRS</span><span class="status-label"><span class="dot dot-green"></span> Fully Automated</span></div>
+                            <div class="kv-row"><span class="kv-key">EVC Mode</span><span class="kv-val">Intel Ice Lake</span></div>
+                            <div class="kv-row"><span class="kv-key">Tags</span><span class="kv-val"><span class="badge-tag">Production</span> <span class="badge-tag">Training-Lab</span></span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="clr-card">
+                    <div class="clr-card-header">Virtual Machines Summary</div>
+                    <div class="clr-card-block" style="padding:0;">${buildVmsTableHtml(state.vms)}</div>
+                </div>
+            `;
+        }
+
+        function renderHostTab(el, host) {
+            const hostVms = state.vms.filter(v => v.host === host.name);
+            if (activeTab === 'VMs') { renderVmsTable(el, hostVms); return; }
+            if (activeTab === 'Datastores') { renderDatastoresTable(el); return; }
+            if (activeTab === 'Networks') { renderNetworksTable(el); return; }
+            if (activeTab === 'Permissions') { renderPermissionsTable(el); return; }
+
+            const usedRam = hostVms.filter(v=>v.status==='on').reduce((s,v)=>s+v.ramGB,0);
+            const ramPct = Math.round((usedRam / host.ramTotalGB) * 100);
+            const usedCpu = hostVms.filter(v=>v.status==='on').reduce((s,v)=>s+v.vcpu*1.9,0);
+            const cpuPct = Math.min(99, Math.round((usedCpu / host.cpuTotalGHz) * 100));
+
+            el.innerHTML = `
+                ${host.alarm ? `<div class="clr-card" style="border-left:4px solid var(--clr-danger); margin-bottom:16px;"><div class="clr-card-block" style="color:var(--clr-danger); font-weight:600;">⚠ Triggered Alarm: ${host.alarm} — Use "Reboot Host" above to clear this training alarm.</div></div>` : ''}
+                <div class="card-grid-2">
+                    <div class="clr-card">
+                        <div class="clr-card-header">Host Hardware</div>
+                        <div class="clr-card-block">
+                            <div class="kv-row"><span class="kv-key">Manufacturer</span><span class="kv-val">${host.manufacturer}</span></div>
+                            <div class="kv-row"><span class="kv-key">Model</span><span class="kv-val">${host.model}</span></div>
+                            <div class="kv-row"><span class="kv-key">Hypervisor</span><span class="kv-val">${host.version}</span></div>
+                            <div class="kv-row"><span class="kv-key">Processor Type</span><span class="kv-val">${host.cpuModel}</span></div>
+                            <div class="kv-row"><span class="kv-key">Logical Processors</span><span class="kv-val">${host.cpuCores * 2} (${host.cpuCores} Cores)</span></div>
+                            <div class="kv-row"><span class="kv-key">Management IP</span><span class="kv-val">${host.ip}</span></div>
+                            <div class="kv-row"><span class="kv-key">Uptime</span><span class="kv-val">${host.uptime}</span></div>
+                        </div>
+                    </div>
+                    <div class="clr-card">
+                        <div class="clr-card-header">Capacity and Usage</div>
+                        <div class="clr-card-block">
+                            <div class="usage-block">
+                                <div class="usage-label-row"><span>CPU</span><span>${usedCpu.toFixed(1)} GHz / ${host.cpuTotalGHz} GHz (${cpuPct}%)</span></div>
+                                <div class="clr-progress"><div class="clr-progress-bar" style="width:${cpuPct}%"></div></div>
+                            </div>
+                            <div class="usage-block">
+                                <div class="usage-label-row"><span>Memory</span><span>${usedRam} GB / ${host.ramTotalGB} GB (${ramPct}%)</span></div>
+                                <div class="clr-progress"><div class="clr-progress-bar ${ramPct>75?'warn':''}" style="width:${ramPct}%"></div></div>
+                            </div>
+                            <div class="kv-row" style="margin-top:12px;"><span class="kv-key">Hosted Virtual Machines</span><span class="kv-val">${hostVms.length}</span></div>
+                            <div class="kv-row"><span class="kv-key">Connection State</span><span class="status-label"><span class="dot dot-green"></span> ${host.status}</span></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderVmTab(el, vm) {
+            if (activeTab === 'Snapshots') {
+                el.innerHTML = `
+                    <div class="clr-card">
+                        <div class="clr-card-header">
+                            <span>Snapshots — ${vm.name}</span>
+                            <button class="clr-btn clr-btn-primary clr-btn-sm" onclick="openTakeSnapshot('${vm.id}')">Take Snapshot</button>
+                        </div>
+                        <div class="clr-card-block">
+                            ${vm.snapshots.length === 0 ? `<p style="color:var(--clr-text-muted);">No snapshots available for this virtual machine.</p>` :
+                            `<div class="datagrid-wrap"><table class="datagrid"><thead><tr><th>Snapshot Name</th><th>Description</th><th>Created</th><th>Memory</th><th>Actions</th></tr></thead><tbody>
+                                ${vm.snapshots.map(s => `<tr><td><strong>${s.name}</strong></td><td>${s.desc||'—'}</td><td>${s.date}</td><td>${s.memory?'Yes':'No'}</td><td><button class="clr-btn clr-btn-sm" onclick="revertSnap('${vm.id}','${s.id}')">Revert</button> <button class="clr-btn clr-btn-danger clr-btn-sm" onclick="deleteSnap('${vm.id}','${s.id}')">Delete</button></td></tr>`).join('')}
+                            </tbody></table></div>`}
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            if (activeTab === 'Datastores') { renderDatastoresTable(el); return; }
+            if (activeTab === 'Networks') { renderNetworksTable(el); return; }
+            if (activeTab === 'Permissions') { renderPermissionsTable(el); return; }
+
+            const stateDot = vm.status === 'on' ? 'dot-green' : vm.status === 'suspended' ? 'dot-orange' : 'dot-gray';
+            const stateTxt = vm.status === 'on' ? 'Powered On' : vm.status === 'suspended' ? 'Suspended' : 'Powered Off';
+
+            el.innerHTML = `
+                <div class="card-grid-3">
+                    <div class="clr-card">
+                        <div class="clr-card-header">Guest OS & Details</div>
+                        <div class="clr-card-block">
+                            <div class="kv-row"><span class="kv-key">Power State</span><span class="status-label"><span class="dot ${stateDot}"></span> ${stateTxt}</span></div>
+                            <div class="kv-row"><span class="kv-key">Guest OS</span><span class="kv-val">${vm.os}</span></div>
+                            <div class="kv-row"><span class="kv-key">VMware Tools</span><span class="kv-val">${vm.tools}</span></div>
+                            <div class="kv-row"><span class="kv-key">IP Address</span><span class="kv-val">${vm.ip}</span></div>
+                            <div class="kv-row"><span class="kv-key">Host</span><span class="kv-val">${vm.host}</span></div>
+                        </div>
+                    </div>
+                    <div class="clr-card">
+                        <div class="clr-card-header">VM Hardware</div>
+                        <div class="clr-card-block">
+                            <div class="kv-row"><span class="kv-key">CPU</span><span class="kv-val">${vm.vcpu} vCPU</span></div>
+                            <div class="kv-row"><span class="kv-key">Memory</span><span class="kv-val">${vm.ramGB} GB</span></div>
+                            <div class="kv-row"><span class="kv-key">Hard disk 1</span><span class="kv-val">${vm.diskGB} GB (Thin Provision)</span></div>
+                            <div class="kv-row"><span class="kv-key">Network adapter 1</span><span class="kv-val">${vm.vlan}</span></div>
+                            <div class="kv-row"><span class="kv-key">CD/DVD drive 1</span><span class="kv-val">Client Device</span></div>
+                        </div>
+                    </div>
+                    <div class="clr-card">
+                        <div class="clr-card-header">Related Objects & Tags</div>
+                        <div class="clr-card-block">
+                            <div class="kv-row"><span class="kv-key">Cluster</span><span class="kv-val">${state.cluster}</span></div>
+                            <div class="kv-row"><span class="kv-key">Datastore</span><span class="kv-val">${vm.datastore}</span></div>
+                            <div class="kv-row"><span class="kv-key">Snapshots</span><span class="kv-val">${vm.snapshots.length}</span></div>
+                            <div class="kv-row"><span class="kv-key">Tags</span><span class="kv-val"><span class="badge-tag">Managed</span></span></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function buildVmsTableHtml(list) {
+            return `<div class="datagrid-wrap"><table class="datagrid">
+                <thead><tr><th>Name</th><th>State</th><th>Host</th><th>vCPU</th><th>Memory</th><th>IP Address</th><th>Network</th></tr></thead>
+                <tbody>${list.map(vm => `
+                    <tr style="cursor:pointer" onclick="selectObj('vm','${vm.id}')">
+                        <td><span style="color:var(--clr-link); font-weight:600;">${vm.name}</span></td>
+                        <td><span class="status-label"><span class="dot ${vm.status==='on'?'dot-green':vm.status==='suspended'?'dot-orange':'dot-gray'}"></span> ${vm.status==='on'?'Powered On':vm.status==='suspended'?'Suspended':'Powered Off'}</span></td>
+                        <td>${vm.host}</td>
+                        <td>${vm.vcpu}</td>
+                        <td>${vm.ramGB} GB</td>
+                        <td>${vm.ip}</td>
+                        <td>${vm.vlan}</td>
+                    </tr>
+                `).join('')}</tbody>
+            </table></div>`;
+        }
+
+        function renderVmsTable(el, list) { el.innerHTML = buildVmsTableHtml(list); }
+
+        function renderDatastoresTable(el) {
+            el.innerHTML = `<div class="datagrid-wrap"><table class="datagrid">
+                <thead><tr><th>Name</th><th>Status</th><th>Type</th><th>Capacity</th><th>Used</th><th>Free</th></tr></thead>
+                <tbody>${state.datastores.map(ds => {
+                    const free = ds.capacityGB - ds.usedGB;
+                    return `<tr><td><strong>${ds.name}</strong></td><td><span class="status-label"><span class="dot dot-green"></span> ${ds.status}</span></td><td>${ds.type}</td><td>${ds.capacityGB} GB</td><td>${ds.usedGB} GB</td><td>${free} GB</td></tr>`;
+                }).join('')}</tbody>
+            </table></div>`;
+        }
+
+        function renderDatastoreSummary(el, ds) {
+            const pct = Math.round((ds.usedGB / ds.capacityGB) * 100);
+            el.innerHTML = `<div class="clr-card" style="max-width:520px;"><div class="clr-card-header">Datastore Capacity — ${ds.name}</div><div class="clr-card-block"><div class="usage-label-row"><span>Used Space</span><span>${ds.usedGB} GB / ${ds.capacityGB} GB (${pct}%)</span></div><div class="clr-progress"><div class="clr-progress-bar" style="width:${pct}%"></div></div><div class="kv-row" style="margin-top:12px;"><span class="kv-key">File System</span><span class="kv-val">${ds.type}</span></div><div class="kv-row"><span class="kv-key">Status</span><span class="status-label"><span class="dot dot-green"></span> ${ds.status}</span></div></div></div>`;
+        }
+
+        function renderNetworksTable(el) {
+            el.innerHTML = `<div class="datagrid-wrap"><table class="datagrid">
+                <thead><tr><th>Name</th><th>Type</th><th>VLAN ID</th><th>Virtual Switch</th></tr></thead>
+                <tbody>${state.networks.map(n => `<tr><td><strong>${n.name}</strong></td><td>${n.type}</td><td>${n.vlan}</td><td>${n.vSwitch}</td></tr>`).join('')}</tbody>
+            </table></div>`;
+        }
+
+        function renderNetworkSummary(el, net) {
+            el.innerHTML = `<div class="clr-card" style="max-width:480px;"><div class="clr-card-header">Network Summary — ${net.name}</div><div class="clr-card-block"><div class="kv-row"><span class="kv-key">Type</span><span class="kv-val">${net.type}</span></div><div class="kv-row"><span class="kv-key">VLAN ID</span><span class="kv-val">${net.vlan}</span></div><div class="kv-row"><span class="kv-key">Switch</span><span class="kv-val">${net.vSwitch}</span></div></div></div>`;
+        }
+
+        function renderPermissionsTable(el) {
+            el.innerHTML = `<div class="datagrid-wrap"><table class="datagrid">
+                <thead><tr><th>Principal</th><th>Role</th><th>Propagate</th></tr></thead>
+                <tbody>
+                    <tr><td>VSPHERE.LOCAL\\Administrator</td><td>Administrator</td><td>Yes</td></tr>
+                    <tr><td>VSPHERE.LOCAL\\Lab-Trainees</td><td>Virtual Machine User</td><td>Yes</td></tr>
+                </tbody>
+            </table></div>`;
+        }
+
+        /* =========================================================
+           6. Bottom Dock (Recent Tasks & Alarms)
+        ========================================================= */
+        function switchDockTab(tab) {
+            dockTab = tab;
+            document.querySelectorAll('.dock-tab').forEach(b => b.classList.toggle('active', b.dataset.dock === tab));
+            renderDock();
+        }
+        function toggleTasksDock() {
+            const dock = document.getElementById('tasksDock');
+            dock.classList.toggle('collapsed');
+            document.getElementById('dockToggleBtn').textContent = dock.classList.contains('collapsed') ? 'Expand' : 'Collapse';
+        }
+        function renderDock() {
+            const alarms = state.hosts.filter(h => h.alarm);
+            document.getElementById('recentTaskCount').textContent = state.tasks.length;
+            document.getElementById('alarmCount').textContent = alarms.length;
+            const body = document.getElementById('dockBody');
+
+            if (dockTab === 'alarms') {
+                body.innerHTML = alarms.length === 0
+                    ? `<div style="padding:14px; color:var(--clr-text-muted);">No triggered alarms.</div>`
+                    : `<table class="datagrid"><thead><tr><th>Alarm</th><th>Target</th><th>Status</th></tr></thead><tbody>${alarms.map(h => `<tr><td>${h.alarm}</td><td>${h.name}</td><td><span class="status-label"><span class="dot dot-red"></span> Critical</span></td></tr>`).join('')}</tbody></table>`;
+                return;
+            }
+
+            body.innerHTML = `<table class="datagrid">
+                <thead><tr><th>Task Name</th><th>Target</th><th>Status</th><th>Initiator</th><th>Start Time</th><th>Completion Time</th></tr></thead>
+                <tbody>${state.tasks.map(t => `
+                    <tr>
+                        <td>${t.name}</td>
+                        <td><span style="color:var(--clr-link);">${t.target}</span></td>
+                        <td style="min-width:150px;">
+                            <div style="display:flex; justify-content:space-between; font-size:11px;"><span>${t.status}</span><span>${t.progress}%</span></div>
+                            <div class="clr-progress" style="height:5px;"><div class="clr-progress-bar ${t.progress===100?'success':''}" style="width:${t.progress}%"></div></div>
+                        </td>
+                        <td>${t.initiator}</td>
+                        <td>${t.start}</td>
+                        <td>${t.end}</td>
+                    </tr>
+                `).join('')}</tbody>
+            </table>`;
+        }
+
+        /* =========================================================
+           7. Actions (Power, Host Reboot, Console, Snapshots, vMotion, Wizard)
+        ========================================================= */
+        function vmAction(id, act) {
+            const vm = state.vms.find(v => v.id === id);
+            if (!vm) return;
+            if (act === 'on') { vm.status = 'on'; addTask('Power On virtual machine', vm.name); }
+            else if (act === 'off') { vm.status = 'off'; addTask('Power Off virtual machine', vm.name); }
+            else if (act === 'suspended') { vm.status = 'suspended'; addTask('Suspend virtual machine', vm.name); }
+            else if (act === 'restart') { addTask('Restart Guest OS', vm.name); }
+            saveState(); renderTree(); renderWorkspace();
+        }
+
+        function rebootHost(id) {
+            const host = state.hosts.find(h => h.id === id);
+            if (!host) return;
+            addTask('Reboot host', host.name);
+            setTimeout(() => {
+                host.alarm = null;
+                host.uptime = '0 days, 00:01:02';
+                saveState(); renderDock(); renderWorkspace();
+            }, 900);
+        }
+
+        function openConsole(id) {
+            const vm = state.vms.find(v => v.id === id);
+            if (!vm) return;
+            activeConsoleVmId = id;
+            document.getElementById('consoleTitle').textContent = `${vm.name} (${vm.os})`;
+            const scr = document.getElementById('consoleScreen');
+            scr.textContent = vm.status === 'on'
+                ? `Connected to ${vm.name} (${vm.ip})\nType "help" for available commands.\n\n> `
+                : `[vSphere Web Console] Virtual machine "${vm.name}" is currently powered off.\nPlease power on the VM first.`;
+            openModal('consoleModal');
+        }
+        function execConsoleCmd() {
+            const inp = document.getElementById('consoleInput');
+            const cmd = inp.value.trim();
+            if (!cmd) return;
+            const scr = document.getElementById('consoleScreen');
+            const vm = state.vms.find(v => v.id === activeConsoleVmId);
+            if (!vm || vm.status !== 'on') { inp.value = ''; return; }
+            if (cmd === 'clear') { scr.textContent = '> '; inp.value = ''; return; }
+            let out = '';
+            const c = cmd.toLowerCase();
+            if (c === 'help') out = 'Available commands: ipconfig, ping, hostname, ls, whoami, status, clear, help';
+            else if (c === 'ipconfig') out = `Ethernet adapter eth0:\n   IPv4 Address . . . : ${vm.ip}\n   Subnet Mask . . .  : 255.255.255.0\n   Network . . . . .  : ${vm.vlan}`;
+            else if (c.startsWith('ping')) out = `Pinging ${vm.ip} with 32 bytes of data:\nReply from ${vm.ip}: bytes=32 time<1ms TTL=64\nReply from ${vm.ip}: bytes=32 time<1ms TTL=64`;
+            else if (c === 'hostname') out = vm.name;
+            else if (c === 'whoami') out = 'vsphere.local\\administrator';
+            else if (c === 'ls') out = 'bin  etc  home  opt  var  vmware-tools.log';
+            else if (c === 'status') out = `State: Powered On | vCPU: ${vm.vcpu} | RAM: ${vm.ramGB} GB | Host: ${vm.host}`;
+            else out = `Command not recognized: ${cmd}. Type "help".`;
+            scr.textContent += `${cmd}\n${out}\n\n> `;
+            scr.scrollTop = scr.scrollHeight;
+            inp.value = '';
+        }
+
+        function openTakeSnapshot(id) {
+            const vm = state.vms.find(v => v.id === id);
+            document.getElementById('snapVmName').textContent = vm.name;
+            document.getElementById('snapNameInput').value = '';
+            document.getElementById('snapDescInput').value = '';
+            openModal('snapshotModal');
+        }
+        function submitTakeSnapshot() {
+            const vm = state.vms.find(v => v.id === selected.id);
+            const name = document.getElementById('snapNameInput').value.trim();
+            if (!name) return;
+            vm.snapshots.push({
+                id: 'sn-' + Date.now(),
+                name,
+                desc: document.getElementById('snapDescInput').value.trim(),
+                date: new Date().toLocaleString(),
+                memory: document.getElementById('snapMemoryChk').checked
+            });
+            addTask('Create virtual machine snapshot', vm.name);
+            closeModal('snapshotModal');
+            saveState(); renderWorkspace();
+        }
+        function revertSnap(vmId, snapId) {
+            const vm = state.vms.find(v => v.id === vmId);
+            addTask('Revert snapshot', vm.name);
+        }
+        function deleteSnap(vmId, snapId) {
+            const vm = state.vms.find(v => v.id === vmId);
+            vm.snapshots = vm.snapshots.filter(s => s.id !== snapId);
+            addTask('Remove snapshot', vm.name);
+            saveState(); renderWorkspace();
+        }
+
+        function openMigrate(vmId) {
+            const vm = state.vms.find(v => v.id === vmId);
+            document.getElementById('migrateVmName').textContent = vm.name;
+            document.getElementById('migrateCurrentHost').value = vm.host;
+            const sel = document.getElementById('migrateTargetHost');
+            sel.innerHTML = state.hosts.filter(h => h.name !== vm.host).map(h => `<option value="${h.name}">${h.name}</option>`).join('');
+            openModal('migrateModal');
+        }
+        function submitMigrate() {
+            const vm = state.vms.find(v => v.id === selected.id);
+            const target = document.getElementById('migrateTargetHost').value;
+            vm.host = target;
+            state.vmotionDone = true;
+            addTask(`Relocate virtual machine (vMotion to ${target})`, vm.name);
+            closeModal('migrateModal');
+            saveState(); renderTree(); renderWorkspace();
+        }
+
+        /* New VM Wizard */
+        function openNewVmWizard() {
+            wizStep = 1;
+            wizData = { name: '', os: 'Ubuntu Linux (64-bit) 22.04 LTS', host: state.hosts[0].name, ds: state.datastores[0].name, vcpu: 2, ramGB: 4, diskGB: 40 };
+            renderWizStep();
+            openModal('newVmModal');
+        }
+        function renderWizStep() {
+            document.querySelectorAll('.wiz-step').forEach(el => el.classList.toggle('active', parseInt(el.dataset.step) === wizStep));
+            document.getElementById('wizBackBtn').disabled = wizStep === 1;
+            document.getElementById('wizNextBtn').textContent = wizStep === 6 ? 'Finish' : 'Next';
+            const c = document.getElementById('wizStepContent');
+
+            if (wizStep === 1) {
+                c.innerHTML = `<h4 style="margin-bottom:8px;">Select a creation type</h4><label style="display:flex;gap:8px;align-items:center;"><input type="radio" checked> Create a new virtual machine</label><p style="font-size:12px;color:var(--clr-text-muted);margin-top:8px;">This wizard guides you through creating a new simulated VM in Cluster-01.</p>`;
+            } else if (wizStep === 2) {
+                c.innerHTML = `<div class="form-field"><label>Virtual machine name</label><input class="clr-input" id="wizName" value="${wizData.name}" placeholder="e.g., APP-Node02"></div><div class="form-field"><label>Guest OS</label><select class="clr-input" id="wizOs"><option>Ubuntu Linux (64-bit) 22.04 LTS</option><option>Microsoft Windows Server 2022 (64-bit)</option><option>Microsoft Windows Server 2019 (64-bit)</option></select></div>`;
+            } else if (wizStep === 3) {
+                c.innerHTML = `<div class="form-field"><label>Select ESXi Host</label><select class="clr-input" id="wizHost">${state.hosts.map(h=>`<option ${h.name===wizData.host?'selected':''}>${h.name}</option>`).join('')}</select></div>`;
+            } else if (wizStep === 4) {
+                c.innerHTML = `<div class="form-field"><label>Select Datastore</label><select class="clr-input" id="wizDs">${state.datastores.map(d=>`<option ${d.name===wizData.ds?'selected':''}>${d.name}</option>`).join('')}</select></div>`;
+            } else if (wizStep === 5) {
+                c.innerHTML = `<div class="form-field"><label>vCPU</label><input type="number" class="clr-input" id="wizCpu" value="${wizData.vcpu}" min="1" max="16"></div><div class="form-field"><label>Memory (GB)</label><input type="number" class="clr-input" id="wizRam" value="${wizData.ramGB}" min="1" max="64"></div><div class="form-field"><label>Hard disk 1 (GB)</label><input type="number" class="clr-input" id="wizDisk" value="${wizData.diskGB}" min="10" max="500"></div>`;
+            } else if (wizStep === 6) {
+                c.innerHTML = `<h4 style="margin-bottom:8px;">Ready to complete</h4><div class="kv-row"><span class="kv-key">VM Name</span><span class="kv-val">${wizData.name||'New-VM'}</span></div><div class="kv-row"><span class="kv-key">Host</span><span class="kv-val">${wizData.host}</span></div><div class="kv-row"><span class="kv-key">Datastore</span><span class="kv-val">${wizData.ds}</span></div><div class="kv-row"><span class="kv-key">Hardware</span><span class="kv-val">${wizData.vcpu} vCPU, ${wizData.ramGB} GB RAM, ${wizData.diskGB} GB Disk</span></div>`;
+            }
+        }
+        function wizPrev() { if (wizStep > 1) { wizStep--; renderWizStep(); } }
+        function wizNext() {
+            if (wizStep === 2) { wizData.name = document.getElementById('wizName').value.trim() || ('VM-' + Math.floor(Math.random()*90+10)); wizData.os = document.getElementById('wizOs').value; }
+            if (wizStep === 3) wizData.host = document.getElementById('wizHost').value;
+            if (wizStep === 4) wizData.ds = document.getElementById('wizDs').value;
+            if (wizStep === 5) { wizData.vcpu = +document.getElementById('wizCpu').value||2; wizData.ramGB = +document.getElementById('wizRam').value||4; wizData.diskGB = +document.getElementById('wizDisk').value||40; }
+            if (wizStep === 6) {
+                const newVm = {
+                    id: 'vm-' + Date.now(), name: wizData.name, os: wizData.os, host: wizData.host,
+                    status: 'off', vcpu: wizData.vcpu, ramGB: wizData.ramGB, diskGB: wizData.diskGB,
+                    ip: `192.168.10.${Math.floor(Math.random()*120+80)}`, vlan: 'VM Network (VLAN 10)',
+                    datastore: wizData.ds, tools: 'Not running', snapshots: []
+                };
+                state.vms.push(newVm);
+                const ds = state.datastores.find(d => d.name === wizData.ds);
+                if (ds) ds.usedGB += newVm.diskGB;
+                addTask('Create virtual machine', newVm.name);
+                closeModal('newVmModal');
+                saveState(); selectObj('vm', newVm.id); return;
+            }
+            wizStep++; renderWizStep();
+        }
+
+        /* Global Search */
+        function handleGlobalSearch(q) {
+            const dd = document.getElementById('searchDropdown');
+            const term = q.trim().toLowerCase();
+            if (!term) { dd.classList.remove('open'); return; }
+            const results = [];
+            state.vms.forEach(v => { if (v.name.toLowerCase().includes(term)) results.push({ type: 'vm', id: v.id, label: v.name, cat: 'VM' }); });
+            state.hosts.forEach(h => { if (h.name.toLowerCase().includes(term)) results.push({ type: 'host', id: h.id, label: h.name, cat: 'Host' }); });
+            state.datastores.forEach(d => { if (d.name.toLowerCase().includes(term)) results.push({ type: 'ds', id: d.id, label: d.name, cat: 'Datastore' }); });
+            state.networks.forEach(n => { if (n.name.toLowerCase().includes(term)) results.push({ type: 'net', id: n.id, label: n.name, cat: 'Network' }); });
+
+            dd.innerHTML = results.length === 0 ? `<div class="search-result-item">No matches found</div>` :
+                results.map(r => `<div class="search-result-item" onclick="selectObj('${r.type}','${r.id}')"><span>${r.label}</span><span class="badge-tag">${r.cat}</span></div>`).join('');
+            dd.classList.add('open');
+        }
+
+        /* Arabic Training Guide Drawer */
+        function toggleGuideDrawer() {
+            const dr = document.getElementById('guideDrawer');
+            dr.classList.toggle('open');
+            renderGuideBody();
+        }
+        function renderGuideBody() {
+            const fw = state.vms.find(v => v.name === 'FW-FortiGate');
+            const t1 = fw && fw.status === 'on';
+            const t2 = state.vmotionDone;
+            const t3 = state.hosts.every(h => !h.alarm);
+            document.getElementById('guideBody').innerHTML = `
+                <p style="margin-bottom:12px;">هذه النافذة الإرشادية بالعربية لمساعدتك في التدريب مع الحفاظ على الواجهة الإنجليزية الأصلية المطابقة لـ vSphere Client 8.0:</p>
+                <div class="guide-task ${t1?'done':''}">
+                    <strong>المختبر 1: تشغيل جهاز افتراضي</strong> ${t1?'✅':''}
+                    <p>اختر <b>FW-FortiGate</b> من الشجرة الجانبية، ثم اضغط زر <b>Power On</b>.</p>
+                </div>
+                <div class="guide-task ${t2?'done':''}">
+                    <strong>المختبر 2: ترحيل حي (vMotion)</strong> ${t2?'✅':''}
+                    <p>اختر أي جهاز افتراضي، واضغط زر <b>Migrate</b> لترحيله بين <b>esxi-01</b> و<b>esxi-02</b>.</p>
+                </div>
+                <div class="guide-task ${t3?'done':''}">
+                    <strong>المختبر 3: معالجة تنبيه الخادم</strong> ${t3?'✅':''}
+                    <p>يوجد تنبيه ذاكرة على <b>esxi-02.ysmo.local</b>. افتح الخادم واضغط <b>Reboot Host</b> لإزالة التنبيه.</p>
+                </div>
+            `;
+        }
+
+        /* Misc Helpers */
+        function toggleSidebar() { document.getElementById('vspSidebar').classList.toggle('collapsed'); }
+        function toggleTheme() {
+            state.theme = state.theme === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', state.theme);
+            saveState();
+        }
+        function refreshView() { addTask('Refresh inventory', state.vcenter); renderTree(); renderWorkspace(); renderDock(); }
+        function openModal(id) { document.getElementById(id).classList.add('open'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+        function executeReset() {
+            localStorage.removeItem(STORAGE_KEY);
+            state = getDefaultState();
+            document.documentElement.setAttribute('data-theme', state.theme);
+            selected = { type: 'vcenter', id: state.vcenter };
+            activeTab = 'Summary';
+            closeModal('resetModal');
+            renderTree(); renderWorkspace(); renderDock();
+        }
+
+        window.addEventListener('load', () => {
+            document.documentElement.setAttribute('data-theme', state.theme);
+            renderTree();
+            renderWorkspace();
+            renderDock();
+            // Always gate behind SSO login unless a valid active session exists in localStorage
+            if (!checkExistingSession()) {
+                document.getElementById('ssoGate').classList.remove('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
